@@ -476,46 +476,117 @@ export function getDashboardHtml(): string {
         <div>
           <h1 class="text-lg font-bold text-white flex items-center gap-2">
             <i class="fa-brands fa-whatsapp text-emerald-400"></i>
-            <span>WhatsApp Business CRM</span>
+            <span>WhatsApp Business CRM & Conversas</span>
           </h1>
-          <p class="text-xs text-slate-400">Pedidos, atendimentos e automações</p>
+          <p class="text-xs text-slate-400">Histórico de mensagens e atendimentos gerenciados pela IA via Firestore</p>
+        </div>
+        <button onclick="fetchWhatsAppConversations()" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 active:scale-95 transition-all text-xs flex items-center gap-1.5">
+          <i class="fa-solid fa-rotate"></i>
+          <span>Atualizar</span>
+        </button>
+      </div>
+
+      <!-- Stats Summary Row -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+        <div class="glass-card p-3 rounded-2xl border border-slate-800">
+          <div class="text-[10px] text-slate-400 font-bold uppercase">Total de Conversas</div>
+          <div id="wa-stat-conversations" class="text-lg font-extrabold text-white font-mono mt-0.5">0</div>
+        </div>
+        <div class="glass-card p-3 rounded-2xl border border-slate-800">
+          <div class="text-[10px] text-slate-400 font-bold uppercase">Logs de Webhook</div>
+          <div id="wa-stat-logs" class="text-lg font-extrabold text-emerald-400 font-mono mt-0.5">0</div>
+        </div>
+        <div class="glass-card p-3 rounded-2xl border border-slate-800 col-span-2 sm:col-span-1">
+          <div class="text-[10px] text-slate-400 font-bold uppercase">Status IA</div>
+          <div class="text-xs font-bold text-emerald-400 mt-1 flex items-center gap-1">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Atendimento Ativo
+          </div>
         </div>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <!-- Lead list -->
-        <div class="glass-card p-4 rounded-2xl space-y-3">
-          <h3 class="font-bold text-white text-xs uppercase tracking-wider flex items-center gap-2">
-            <i class="fa-solid fa-users text-emerald-400"></i>
-            <span>Pedidos & Clientes CRM</span>
-          </h3>
-          <div class="space-y-2">
-            <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800 flex justify-between items-center">
-              <div>
-                <div class="text-xs font-bold text-white">Carlos Silva (Pizza Grande)</div>
-                <div class="text-[11px] text-slate-400">+55 11 98888-7777 • Origem: Google Ads</div>
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <!-- Live WhatsApp Conversations from Firestore -->
+        <div class="lg:col-span-2 glass-card p-4 rounded-2xl space-y-3 border border-slate-800">
+          <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+            <h3 class="font-bold text-white text-xs uppercase tracking-wider flex items-center gap-2">
+              <i class="fa-solid fa-comments text-emerald-400"></i>
+              <span>Conversas Recentes Atendidas pela IA</span>
+            </h3>
+            <div class="flex items-center gap-2 flex-wrap">
+              <div class="flex items-center gap-1 bg-slate-950 p-1 rounded-lg border border-slate-800 text-[10px]">
+                <span class="text-slate-400 px-1"><i class="fa-solid fa-tag text-amber-400"></i> Filtro:</span>
+                <select id="wa-label-filter" onchange="fetchWhatsAppConversations()" class="bg-slate-900 text-slate-200 rounded px-1.5 py-0.5 border border-slate-700 text-[10px] focus:outline-none">
+                  <option value="">Todas</option>
+                  <option value="Important">Important</option>
+                  <option value="Lead">Lead</option>
+                  <option value="Support">Support</option>
+                  <option value="Follow-up">Follow-up</option>
+                </select>
               </div>
-              <span class="px-2 py-1 rounded-lg text-[10px] bg-emerald-500/10 text-emerald-400 font-bold border border-emerald-500/20">Atendido IA</span>
+              <a href="/api/whatsapp/insights" target="_blank" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-semibold text-slate-300 border border-slate-700 flex items-center gap-1 transition-all">
+                <i class="fa-solid fa-chart-pie text-blue-400"></i> Insights D3
+              </a>
+              <a href="/api/whatsapp/conversations?exportFormat=json&includeSummary=true" download="whatsapp-conversations.json" target="_blank" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-semibold text-slate-300 border border-slate-700 flex items-center gap-1 transition-all">
+                <i class="fa-solid fa-file-code text-amber-400"></i> JSON
+              </a>
+              <a href="/api/whatsapp/conversations?exportFormat=csv&includeSummary=true" download="whatsapp-conversations.csv" target="_blank" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-semibold text-slate-300 border border-slate-700 flex items-center gap-1 transition-all">
+                <i class="fa-solid fa-file-csv text-emerald-400"></i> CSV Resumo
+              </a>
+              <a href="/api/whatsapp/conversations/export/csv" download="whatsapp-messages-history.csv" target="_blank" class="px-2 py-1 rounded bg-emerald-950 hover:bg-emerald-900 text-[10px] font-semibold text-emerald-300 border border-emerald-800/80 flex items-center gap-1 transition-all">
+                <i class="fa-solid fa-download text-emerald-400"></i> CSV Mensagens
+              </a>
+              <span class="text-[10px] font-mono text-slate-400" id="wa-last-updated">Ao vivo</span>
             </div>
-            <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800 flex justify-between items-center">
-              <div>
-                <div class="text-xs font-bold text-white">Mariana Costa (Combo Express)</div>
-                <div class="text-[11px] text-slate-400">+55 21 97777-6666 • Origem: Meta Ads</div>
-              </div>
-              <span class="px-2 py-1 rounded-lg text-[10px] bg-amber-500/10 text-amber-400 font-bold border border-amber-500/20">Aguardando</span>
-            </div>
+          </div>
+
+          <div id="whatsapp-conversations-list" class="space-y-2.5 max-h-[480px] overflow-y-auto custom-scrollbar">
+            <div class="p-4 text-center text-slate-400 text-xs">Carregando histórico de conversas do Firestore...</div>
           </div>
         </div>
 
-        <!-- Automation status -->
-        <div class="glass-card p-4 rounded-2xl space-y-3">
-          <h3 class="font-bold text-white text-xs uppercase tracking-wider flex items-center gap-2">
-            <i class="fa-solid fa-robot text-amber-400"></i>
-            <span>Fluxo de Mensagem Automático</span>
-          </h3>
-          <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800 text-xs text-slate-300 space-y-1">
-            <div><strong class="text-amber-400">Gatilho:</strong> Clique no Anúncio WhatsApp</div>
-            <div><strong class="text-emerald-400">Ação IA:</strong> Enviar cardápio interativo Guto Express e registrar pedido no CRM.</div>
+        <!-- Automation & Quick Controls -->
+        <div class="glass-card p-4 rounded-2xl space-y-4 border border-slate-800">
+          <div>
+            <h3 class="font-bold text-white text-xs uppercase tracking-wider flex items-center gap-2 mb-2">
+              <i class="fa-solid fa-robot text-amber-400"></i>
+              <span>Fluxo de Resposta Automática</span>
+            </h3>
+            <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800 text-xs text-slate-300 space-y-1.5">
+              <div><strong class="text-amber-400">Gatilho:</strong> Webhook Meta WhatsApp Cloud API</div>
+              <div><strong class="text-emerald-400">Ação IA:</strong> Análise de intenção + Registro no CRM Firestore</div>
+              <div class="text-[11px] text-slate-400 pt-1 border-t border-slate-800">Endpoint: <code class="text-red-400 font-mono">/api/webhooks/whatsapp</code></div>
+            </div>
+          </div>
+
+          <div>
+            <h3 class="font-bold text-white text-xs uppercase tracking-wider flex items-center gap-2 mb-2">
+              <i class="fa-solid fa-clock-rotate-left text-sky-400"></i>
+              <span>Últimos Eventos Recebidos</span>
+            </h3>
+            <div id="whatsapp-raw-logs-list" class="space-y-1.5 max-h-48 overflow-y-auto custom-scrollbar font-mono text-[11px]">
+              <div class="p-2 text-slate-500 text-[10px]">Aguardando carregamento de logs...</div>
+            </div>
+          </div>
+
+          <div class="border-t border-slate-800 pt-3">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="font-bold text-white text-xs uppercase tracking-wider flex items-center gap-2">
+                <i class="fa-solid fa-rotate text-amber-400"></i>
+                <span>Fila de Retentativas</span>
+              </h3>
+              <button onclick="triggerRetryQueueProcess()" class="px-2 py-1 rounded bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/30 text-[10px] font-semibold flex items-center gap-1 transition-all">
+                <i class="fa-solid fa-arrows-rotate"></i> Reprocessar
+              </button>
+            </div>
+            <div id="whatsapp-retry-queue-stats" class="grid grid-cols-4 gap-1.5 mb-2 font-mono text-[10px] text-center">
+              <div class="p-1 rounded bg-slate-950 border border-slate-800 text-slate-300"><span class="block text-slate-500 text-[9px]">Total</span><strong id="rq-total">0</strong></div>
+              <div class="p-1 rounded bg-slate-950 border border-amber-800/40 text-amber-300"><span class="block text-amber-400/70 text-[9px]">Pendente</span><strong id="rq-pending">0</strong></div>
+              <div class="p-1 rounded bg-slate-950 border border-emerald-800/40 text-emerald-300"><span class="block text-emerald-400/70 text-[9px]">Sucesso</span><strong id="rq-completed">0</strong></div>
+              <div class="p-1 rounded bg-slate-950 border border-red-800/40 text-red-300"><span class="block text-red-400/70 text-[9px]">Falhas</span><strong id="rq-failed">0</strong></div>
+            </div>
+            <div id="whatsapp-retry-queue-list" class="space-y-1.5 max-h-36 overflow-y-auto custom-scrollbar font-mono text-[10px]">
+              <div class="p-2 text-slate-500 text-[10px]">Aguardando dados da fila de retentativas...</div>
+            </div>
           </div>
         </div>
       </div>
@@ -736,6 +807,7 @@ export function getDashboardHtml(): string {
 
       if (tabId === 'campaigns') fetchCampaigns();
       if (tabId === 'recommendations') fetchRecommendations();
+      if (tabId === 'whatsapp') fetchWhatsAppConversations();
     }
 
     // Modal Controls
@@ -890,6 +962,138 @@ export function getDashboardHtml(): string {
       }
     }
 
+    // Fetch and render WhatsApp Conversations from Firestore
+    async function fetchWhatsAppConversations() {
+      const listEl = document.getElementById('whatsapp-conversations-list');
+      const rawLogsEl = document.getElementById('whatsapp-raw-logs-list');
+      const statConvEl = document.getElementById('wa-stat-conversations');
+      const statLogsEl = document.getElementById('wa-stat-logs');
+      const lastUpdatedEl = document.getElementById('wa-last-updated');
+      const filterEl = document.getElementById('wa-label-filter');
+      const selectedLabel = filterEl ? filterEl.value : '';
+
+      if (!listEl) return;
+
+      try {
+        const queryUrl = selectedLabel
+          ? '/api/whatsapp/conversations?includeSummary=true&label=' + encodeURIComponent(selectedLabel)
+          : '/api/whatsapp/conversations?includeSummary=true';
+        const res = await fetch(queryUrl);
+        const data = await res.json();
+
+        if (data.success) {
+          if (statConvEl) statConvEl.innerText = data.totalConversations || 0;
+          if (statLogsEl) statLogsEl.innerText = data.totalLogs || 0;
+          if (lastUpdatedEl) lastUpdatedEl.innerText = 'Atualizado: ' + new Date().toLocaleTimeString('pt-BR');
+
+          const conversations = data.conversations || [];
+          const leads = data.leads || [];
+
+          if (conversations.length === 0 && leads.length === 0) {
+            listEl.innerHTML = \`
+              <div class="p-6 text-center text-slate-400 text-xs space-y-2 border border-dashed border-slate-800 rounded-xl">
+                <i class="fa-brands fa-whatsapp text-3xl text-emerald-500/50"></i>
+                <p>Nenhuma conversa encontrada para o filtro selecionado.</p>
+                <p class="text-[11px] text-slate-500">As mensagens recebidas via Meta WhatsApp Cloud API serão armazenadas no Firestore e exibidas aqui.</p>
+              </div>
+            \`;
+          } else {
+            let html = '';
+
+            conversations.forEach(c => {
+              const formattedDate = c.lastTimestamp ? new Date(c.lastTimestamp).toLocaleString('pt-BR') : 'Recentemente';
+              const summaryHtml = c.summary ? \`
+                <div class="p-2.5 rounded-lg bg-emerald-950/40 border border-emerald-800/40 text-[11px] text-emerald-300 font-sans leading-relaxed flex items-start gap-2">
+                  <i class="fa-solid fa-sparkles text-amber-400 mt-0.5 text-xs"></i>
+                  <div><strong class="text-amber-400 font-semibold">Resumo IA:</strong> \${escapeHtml(c.summary)}</div>
+                </div>
+              \` : '';
+
+              const labelsList = c.labels || [];
+              const labelsHtml = labelsList.length > 0 ? \`
+                <div class="flex items-center gap-1 flex-wrap pt-1">
+                  \${labelsList.map(l => {
+                    const badgeClass = l === 'Important'
+                      ? 'bg-red-500/10 text-red-400 border-red-500/30'
+                      : l === 'Lead'
+                      ? 'bg-amber-500/10 text-amber-400 border-amber-500/30'
+                      : l === 'Support'
+                      ? 'bg-sky-500/10 text-sky-400 border-sky-500/30'
+                      : 'bg-purple-500/10 text-purple-400 border-purple-500/30';
+                    return \`<span class="px-1.5 py-0.5 rounded text-[9px] font-bold border \${badgeClass} flex items-center gap-1"><i class="fa-solid fa-tag text-[8px]"></i> \${escapeHtml(l)}</span>\`;
+                  }).join('')}
+                </div>
+              \` : '';
+
+              html += \`
+                <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 hover:border-emerald-500/30 transition-all space-y-2">
+                  <div class="flex justify-between items-start">
+                    <div>
+                      <div class="text-xs font-bold text-white flex items-center gap-1.5">
+                        <span>\${escapeHtml(c.senderName)}</span>
+                        <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 font-mono font-normal border border-emerald-500/20">\${escapeHtml(c.from)}</span>
+                      </div>
+                      <div class="text-[10px] text-slate-400 mt-0.5">\${formattedDate} • \${c.messageCount} msg(s)</div>
+                      \${labelsHtml}
+                    </div>
+                    <span class="px-2 py-1 rounded-lg text-[10px] bg-emerald-500/10 text-emerald-400 font-bold border border-emerald-500/20 flex items-center gap-1">
+                      <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                      \${escapeHtml(c.status)}
+                    </span>
+                  </div>
+                  \${summaryHtml}
+                  <div class="p-2.5 rounded-lg bg-slate-950/80 border border-slate-800/80 text-xs text-slate-300 font-sans leading-relaxed">
+                    "\${escapeHtml(c.lastMessage)}"
+                  </div>
+                </div>
+              \`;
+            });
+
+            if (leads.length > 0) {
+              leads.forEach(lead => {
+                if (!conversations.some(c => c.from === lead.phone)) {
+                  html += \`
+                    <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 hover:border-amber-500/30 transition-all space-y-1.5">
+                      <div class="flex justify-between items-center">
+                        <div class="text-xs font-bold text-white">\${escapeHtml(lead.name)} (\${escapeHtml(lead.phone)})</div>
+                        <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">\${escapeHtml(lead.status)}</span>
+                      </div>
+                      <div class="text-[11px] text-slate-400">Origem: \${escapeHtml(lead.origin || 'WhatsApp CRM')} • \${escapeHtml(lead.orderInfo || 'Atendimento agendado')}</div>
+                    </div>
+                  \`;
+                }
+              });
+            }
+
+            listEl.innerHTML = html;
+          }
+
+          if (rawLogsEl) {
+            const rawLogs = data.rawLogs || [];
+            if (rawLogs.length === 0) {
+              rawLogsEl.innerHTML = \`<div class="p-2 text-slate-500 text-[10px]">Nenhum log gravado.</div>\`;
+            } else {
+              rawLogsEl.innerHTML = rawLogs.map(l => \`
+                <div class="p-2 rounded bg-slate-950 border border-slate-800 text-[10px] text-slate-300">
+                  <div class="flex justify-between text-slate-400 mb-0.5">
+                    <span class="text-red-400 font-bold">\${escapeHtml(l.type)}</span>
+                    <span>\${l.timestamp ? new Date(l.timestamp).toLocaleTimeString('pt-BR') : ''}</span>
+                  </div>
+                  <div class="truncate text-slate-300">\${escapeHtml(l.text || l.status || JSON.stringify(l))}</div>
+                </div>
+              \`).join('');
+            }
+          }
+
+          fetchRetryQueue();
+        }
+      } catch (err) {
+        if (listEl) {
+          listEl.innerHTML = \`<div class="p-4 text-center text-red-400 text-xs">Erro ao carregar conversas do Firestore: \${err.message}</div>\`;
+        }
+      }
+    }
+
     function askAiPrompt(promptText) {
       switchTab('chat');
       const input = document.getElementById('chat-input');
@@ -1006,6 +1210,7 @@ export function getDashboardHtml(): string {
     window.addEventListener('DOMContentLoaded', () => {
       fetchCampaigns();
       fetchRecommendations();
+      fetchWhatsAppConversations();
 
       const ctx = document.getElementById('overviewChart');
       if (ctx) {
@@ -1072,9 +1277,80 @@ export function getDashboardHtml(): string {
       logs.scrollTop = logs.scrollHeight;
     }
 
+    async function fetchRetryQueue() {
+      try {
+        const res = await fetch('/api/whatsapp/retry-queue');
+        const data = await res.json();
+        if (data.success) {
+          const totalEl = document.getElementById('rq-total');
+          const pendingEl = document.getElementById('rq-pending');
+          const completedEl = document.getElementById('rq-completed');
+          const failedEl = document.getElementById('rq-failed');
+
+          if (totalEl) totalEl.innerText = data.total || 0;
+          if (pendingEl) pendingEl.innerText = data.pending || 0;
+          if (completedEl) completedEl.innerText = data.completed || 0;
+          if (failedEl) failedEl.innerText = data.failed || 0;
+
+          const listEl = document.getElementById('whatsapp-retry-queue-list');
+          if (listEl) {
+            const tasks = data.tasks || [];
+            if (tasks.length === 0) {
+              listEl.innerHTML = \`<div class="p-2 text-slate-500 text-[10px]">Fila de retentativas vazia.</div>\`;
+            } else {
+              listEl.innerHTML = tasks.slice(0, 10).map(t => {
+                const isComp = t.status === 'completed';
+                const isFail = t.status === 'failed';
+                const statusBadgeClass = isComp
+                  ? 'text-emerald-400 border-emerald-800/40 bg-emerald-950/40'
+                  : isFail
+                  ? 'text-red-400 border-red-800/40 bg-red-950/40'
+                  : 'text-amber-400 border-amber-800/40 bg-amber-950/40';
+
+                return \`
+                  <div class="p-2 rounded bg-slate-950 border border-slate-800 text-[10px] space-y-1">
+                    <div class="flex justify-between items-center">
+                      <span class="font-bold text-white uppercase text-[9px]">\${escapeHtml(t.type)}</span>
+                      <span class="px-1.5 py-0.5 rounded text-[9px] font-bold border \${statusBadgeClass}">
+                        \${escapeHtml(t.status)} (\${t.attempts}/\${t.maxAttempts})
+                      </span>
+                    </div>
+                    <div class="text-slate-300 truncate">\${escapeHtml(t.payload?.text || t.payload?.to || t.errorReason || 'Sem detalhes')}</div>
+                    \${t.errorReason ? \`<div class="text-red-400 text-[9px] truncate">Erro: \${escapeHtml(t.errorReason)}</div>\` : ''}
+                  </div>
+                \`;
+              }).join('');
+            }
+          }
+        }
+      } catch (err) {
+        console.error("Erro ao buscar fila de retentativas:", err);
+      }
+    }
+
+    async function triggerRetryQueueProcess() {
+      try {
+        showToast("Processando fila de retentativas do WhatsApp...");
+        const res = await fetch('/api/whatsapp/retry-queue/process', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ forceAll: true })
+        });
+        const data = await res.json();
+        if (data.success) {
+          showToast(\`Retentativas concluídas: \${data.succeeded} sucesso, \${data.failed} falha(s).\`);
+          fetchRetryQueue();
+        }
+      } catch (err) {
+        showToast("Erro ao reprocessar fila de retentativas.");
+      }
+    }
+
     function loadDashboardData() {
       fetchCampaigns();
       fetchRecommendations();
+      fetchWhatsAppConversations();
+      fetchRetryQueue();
       runSystemDiagnostics();
     }
   </script>

@@ -58,6 +58,54 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["sender", "text"]
+    },
+    "WhatsAppWebhookLog": {
+      "title": "WhatsAppWebhookLog",
+      "description": "Log of WhatsApp incoming messages and status events",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "type": { "type": "string", "maxLength": 50 },
+        "messageId": { "type": "string", "maxLength": 128 },
+        "from": { "type": "string", "maxLength": 50 },
+        "senderName": { "type": "string", "maxLength": 200 },
+        "text": { "type": "string", "maxLength": 4000 },
+        "sentiment": { "type": "string", "enum": ["positive", "neutral", "negative"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["type"]
+    },
+    "WhatsAppRetryTask": {
+      "title": "WhatsAppRetryTask",
+      "description": "Queue of failed WhatsApp webhook events and AI message delivery retries",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "type": { "type": "string", "enum": ["outgoing_message", "sentiment_analysis", "webhook_event"] },
+        "status": { "type": "string", "enum": ["pending", "retrying", "completed", "failed"] },
+        "attempts": { "type": "number" },
+        "maxAttempts": { "type": "number" },
+        "nextAttemptAt": { "type": "string", "format": "date-time" },
+        "errorReason": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["type", "status", "nextAttemptAt"]
+    },
+    "WhatsAppConversationLabel": {
+      "title": "WhatsAppConversationLabel",
+      "description": "Labels assigned to WhatsApp conversations (e.g., Important, Lead, Support)",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "phone": { "type": "string", "maxLength": 50 },
+        "labels": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["phone", "labels"]
     }
   },
   "firestore": {
@@ -76,6 +124,18 @@
     "/chatMessages/{messageId}": {
       "schema": "ChatMessage",
       "description": "AI Assistant chat history logs"
+    },
+    "/whatsapp_webhooks/{logId}": {
+      "schema": "WhatsAppWebhookLog",
+      "description": "WhatsApp webhook interaction logs"
+    },
+    "/whatsapp_retry_queue/{taskId}": {
+      "schema": "WhatsAppRetryTask",
+      "description": "WhatsApp webhook failed event retry queue"
+    },
+    "/whatsapp_labels/{labelId}": {
+      "schema": "WhatsAppConversationLabel",
+      "description": "Collection of WhatsApp conversation labels"
     }
   }
 }

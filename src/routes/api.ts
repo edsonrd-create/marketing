@@ -175,51 +175,79 @@ export async function registerApiRoutes(app: FastifyInstance, ctx: AppContext): 
 
       ctx.logger.info({ message: userMessage }, "Processando requisição de chat no Marketing Brain");
 
-      // 1. Tentar execução via Google Gemini API (Se configurado no ambiente)
-      const geminiApiKey = process.env.GEMINI_API_KEY;
-      if (geminiApiKey) {
-        try {
-          const geminiModel = process.env.GEMINI_MODEL || "gemini-1.5-flash";
-          const response = await fetch(
-            `https://generativelanguage.googleapis.com/v1beta/models/${geminiModel}:generateContent?key=${geminiApiKey}`,
-            {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                system_instruction: {
-                  parts: [{ text: SYSTEM_INSTRUCTION_DIRECT_EXECUTION }],
-                },
-                contents: [
-                  {
-                    role: "user",
-                    parts: [{ text: userMessage }],
+      // Save user message to Firestore
+      try {
+        await saveChatMessage({ sender: "user", text: userMessage });
+      } catch (err) {
+        ctx.logger.warn({ err }, "Falha ao gravar mensagem do usuário no Firestore");
+      }
+
+      const geminiApiKey = process.env.GEMINI_API_KEY || process.env.API_KEY;
+
+      // Helper function to call Gemini REST API
+      const tryGemini = async (): Promise<string | null> => {
+        if (!geminiApiKey) return null;
+        const candidateModels = [
+          process.env.GEMINI_MODEL || "gemini-2.5-flash",
+          "gemini-2.0-flash",
+          "gemini-1.5-flash",
+        ];
+
+        for (const geminiModel of candidateModels) {
+          try {
+            const response = await fetch(
+              `https://generativelanguage.googleapis.com/v1beta/models/${geminiModel}:generateContent?key=${geminiApiKey}`,
+              {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  system_instruction: {
+                    parts: [{ text: SYSTEM_INSTRUCTION_DIRECT_EXECUTION }],
                   },
-                ],
-                generationConfig: {
-                  temperature: 0.1,
-                  topP: 0.85,
-                },
-              }),
-            }
-          );
+                  contents: [
+                    {
+                      role: "user",
+                      parts: [{ text: userMessage }],
+                    },
+                  ],
+                  generationConfig: {
+                    temperature: 0.1,
+                    topP: 0.85,
+                  },
+                }),
+              }
+            );
 
-          if (response.ok) {
-            const data = (await response.json()) as {
-              candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-            };
-            const geminiReply = data.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (response.ok) {
+              const data = (await response.json()) as {
+                candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+              };
+              const geminiReply = data.candidates?.[0]?.content?.parts?.[0]?.text;
 
-            if (geminiReply) {
-              return reply.send({
-                source: "google-gemini",
-                model: geminiModel,
-                reply: geminiReply,
-              });
+              if (geminiReply) {
+                return geminiReply;
+              }
             }
+          } catch (geminiError) {
+            ctx.logger.debug({ err: geminiError, model: geminiModel }, "Tentativa com modelo Gemini falhou");
           }
-        } catch (geminiError) {
-          ctx.logger.warn({ err: geminiError }, "Falha na chamada direta à API do Google Gemini; tentando OpenAI...");
         }
+        return null;
+      };
+
+      // 1. Tentar execução via Google Gemini API
+      const geminiReply = await tryGemini();
+      if (geminiReply) {
+        try {
+          await saveChatMessage({ sender: "ai", text: geminiReply });
+        } catch (err) {
+          ctx.logger.warn({ err }, "Falha ao gravar resposta da IA no Firestore");
+        }
+        return reply.send({
+          source: "google-gemini",
+          model: process.env.GEMINI_MODEL || "gemini-2.5-flash",
+          reply: geminiReply,
+        });
       }
 
       // 2. Tentar execução via OpenAI API (Fallback secundário)
@@ -227,7 +255,7 @@ export async function registerApiRoutes(app: FastifyInstance, ctx: AppContext): 
         try {
           const client = ctx.openAi.getClient();
           const completion = await client.chat.completions.create({
-            model: ctx.config.env.OPENAI_MODEL || "gpt-4o",
+            model: ctx.config.env.OPENAI_MODEL || "gpt-4o-mini",
             messages: [
               { role: "system", content: SYSTEM_INSTRUCTION_DIRECT_EXECUTION },
               { role: "user", content: userMessage },
@@ -237,32 +265,34 @@ export async function registerApiRoutes(app: FastifyInstance, ctx: AppContext): 
 
           const replyContent = completion.choices[0]?.message?.content;
           if (replyContent) {
+            try {
+              await saveChatMessage({ sender: "ai", text: replyContent });
+            } catch (err) {
+              ctx.logger.warn({ err }, "Falha ao gravar resposta da IA no Firestore");
+            }
             return reply.send({
               source: "openai",
-              model: ctx.config.env.OPENAI_MODEL || "gpt-4o",
+              model: ctx.config.env.OPENAI_MODEL || "gpt-4o-mini",
               reply: replyContent,
             });
           }
         } catch (openAiError: unknown) {
           const errMessage = (openAiError as Error)?.message || String(openAiError);
-          const isRateLimit = errMessage.includes("429") || errMessage.includes("credits") || errMessage.includes("RateLimitError");
-          ctx.logger.warn(
+          const isRateLimit =
+            errMessage.includes("429") ||
+            errMessage.includes("credits") ||
+            errMessage.includes("RateLimitError") ||
+            errMessage.includes("quota");
+          ctx.logger.info(
             { errMessage, isRateLimit },
             isRateLimit
-              ? "OpenAI API quota/credits limit reached (429 RateLimitError); falling back seamlessly to Marketing Brain Direct Engine"
-              : "OpenAI API error encountered; falling back seamlessly to Marketing Brain Direct Engine"
+              ? "OpenAI API quota/rate limit reached (429); seamless fallback to Marketing Brain Direct Engine engaged."
+              : "OpenAI API unavailable; seamless fallback to Marketing Brain Direct Engine engaged."
           );
         }
       }
 
-      // Salvar mensagens do chat no Firestore
-      try {
-        await saveChatMessage({ sender: "user", text: userMessage });
-      } catch (err) {
-        ctx.logger.warn({ err }, "Falha ao gravar mensagem do usuário no Firestore");
-      }
-
-      // 3. Fallback dinâmico (sem saudações genéricas ou "Resumos Executivos" falsos)
+      // 3. Fallback inteligente no Marketing Brain Direct Engine
       const fallbackReply = generateDirectTechnicalResponse(userMessage);
 
       try {

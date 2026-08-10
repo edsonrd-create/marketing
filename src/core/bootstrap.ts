@@ -6,6 +6,7 @@ import { createMcpService } from "../services/mcp/index.js";
 import { createHttpApp } from "./app.js";
 import type { AppContext } from "./context.js";
 import { VERSION } from "./version.js";
+import { initFirebaseAdmin } from "./firebaseAdmin.js";
 
 export interface BootstrapResult {
   ctx: AppContext;
@@ -32,6 +33,14 @@ export async function bootstrap(): Promise<BootstrapResult> {
 
   for (const warning of config.warnings) {
     logger.warn(warning);
+  }
+
+  // Initialize Firebase Admin SDK in application core
+  try {
+    const { app: adminApp } = initFirebaseAdmin();
+    logger.info({ firebaseProject: adminApp.options.projectId }, "Firebase Admin SDK initialized");
+  } catch (err) {
+    logger.warn({ err }, "Failed to initialize Firebase Admin SDK");
   }
 
   const googleAds = createGoogleAdsService({ config, logger });

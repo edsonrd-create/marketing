@@ -2,8 +2,20 @@ import Fastify from "fastify";
 import { isAppError } from "@mcp-marketing/shared";
 import type { AppContext } from "./context.js";
 import { registerRoutes } from "../routes/index.js";
+import { initFirebaseAdmin } from "./firebaseAdmin.js";
 
 export async function createHttpApp(ctx: AppContext) {
+  // Instantiate Firebase Admin SDK singleton during startup
+  try {
+    const { app: adminApp } = initFirebaseAdmin();
+    ctx.logger.info(
+      { firebaseProject: adminApp.options.projectId },
+      "Firebase Admin SDK singleton initialized in application startup",
+    );
+  } catch (err) {
+    ctx.logger.warn({ err }, "Failed to initialize Firebase Admin SDK in app startup");
+  }
+
   const app = Fastify({
     logger: false,
   });
