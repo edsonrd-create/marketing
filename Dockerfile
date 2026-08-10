@@ -14,7 +14,6 @@ COPY mcp-workflows/package.json ./mcp-workflows/
 COPY packages/cli/package.json ./packages/cli/
 COPY packages/create-marketing-brain/package.json ./packages/create-marketing-brain/
 
-
 RUN npm install
 COPY shared ./shared
 COPY mcp-google-ads ./mcp-google-ads
