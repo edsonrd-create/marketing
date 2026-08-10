@@ -3,7 +3,7 @@ FROM node:22-bookworm-slim AS builder
 
 WORKDIR /app
 
-COPY package.json package-lock.json VERSION tsconfig.base.json tsconfig.json ./
+COPY package.json VERSION tsconfig.base.json tsconfig.json ./
 COPY shared/package.json ./shared/
 COPY mcp-google-ads/package.json ./mcp-google-ads/
 COPY mcp-meta-ads/package.json ./mcp-meta-ads/
@@ -14,8 +14,8 @@ COPY mcp-workflows/package.json ./mcp-workflows/
 COPY packages/cli/package.json ./packages/cli/
 COPY packages/create-marketing-brain/package.json ./packages/create-marketing-brain/
 
-RUN npm ci
 
+RUN npm install
 COPY shared ./shared
 COPY mcp-google-ads ./mcp-google-ads
 COPY mcp-meta-ads ./mcp-meta-ads
