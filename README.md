@@ -125,12 +125,25 @@ npm run validate:google
 GOOGLE_ADS_LIVE_AUTH=1 npm run start:google
 ```
 
+## Meta Ads (integração Graph API real)
+
+Guia: [docs/META_ADS.md](docs/META_ADS.md)
+
+O provider consulta a conta real pela Meta Graph API v27.0. A fase inicial é somente leitura: conexão, campanhas, conjuntos, anúncios, criativos, Pixels, insights e recomendações com evidências. Não há dados simulados nem ferramentas que alterem orçamento ou status. Configure `META_ACCESS_TOKEN`, `META_AD_ACCOUNT_ID`, `META_API_VERSION` e `META_REQUEST_TIMEOUT_MS` no gerenciador de segredos do servidor. Use `ads_read` como permissão mínima inicial.
+
+```bash
+npm run test -w @mcp-marketing/meta-ads
+npm run typecheck -w @mcp-marketing/meta-ads
+npm run build -w @mcp-marketing/meta-ads
+```
+
 ## Documentação
 
 - [docs/QUICKSTART.md](docs/QUICKSTART.md)
 - [docs/CLI.md](docs/CLI.md)
 - [docs/CONFIGURATION.md](docs/CONFIGURATION.md)
 - [docs/GOOGLE_ADS.md](docs/GOOGLE_ADS.md)
+- [docs/META_ADS.md](docs/META_ADS.md)
 - [docs/DOCKER.md](docs/DOCKER.md)
 
 ## Licença

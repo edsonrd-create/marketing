@@ -6,10 +6,9 @@ const metaAdsEnvSchema = z.object({
   META_AD_ACCOUNT_ID: z.string().min(1),
   META_APP_ID: z.string().optional(),
   META_APP_SECRET: z.string().optional(),
-  META_SKIP_AUTH_VALIDATE: z
-    .enum(["true", "false"])
-    .optional()
-    .transform((v) => v === "true"),
+  META_API_VERSION: z.string().regex(/^v\d+\.\d+$/).default("v27.0"),
+  META_REQUEST_TIMEOUT_MS: z.coerce.number().int().positive().max(60_000).default(15_000),
+  META_TEST_MODE: z.enum(["true", "false"]).optional().transform((value) => value === "true"),
 });
 
 export type MetaAdsEnv = z.infer<typeof metaAdsEnvSchema>;

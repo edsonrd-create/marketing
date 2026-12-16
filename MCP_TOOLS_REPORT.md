@@ -4,6 +4,9 @@
 **Generated:** 2026-08-03T23:20:09.883Z
 **Expected tools:** 52
 **Calls recorded:** 54
+
+> **Aviso de validade:** relatório histórico gerado em 03/08/2026. A seção `@mcp-marketing/meta-ads` abaixo testou um provider simulado (campanhas e métricas seed/mock), não a Meta Graph API. Não use esses resultados como prova de conexão real. A implementação atual foi substituída por consultas Graph API somente leitura; veja `docs/META_ADS.md` e `mcp-meta-ads/src/services/meta-ads.service.test.ts`.
+
 **PASS:** 54 · **ERROR:** 0 · **FAIL:** 0
 
 > Test harness uses placeholder credentials and `WHATSAPP_STUB=true` (no live network).
