@@ -53,7 +53,8 @@ See [GOOGLE_ADS.md](GOOGLE_ADS.md) for the full provider guide.
 |----------|----------|-------------|
 | `META_ACCESS_TOKEN` | for Meta Ads MCP | Graph API access token |
 | `META_AD_ACCOUNT_ID` | for Meta Ads MCP | Ad account ID (`act_...`) |
-| `META_SKIP_AUTH_VALIDATE` | no | `true` for smoke tests |
+| `META_API_VERSION` | no | Graph API version; default `v27.0` |
+| `META_REQUEST_TIMEOUT_MS` | no | Request timeout in milliseconds; default `15000` |
 
 ### WhatsApp
 
@@ -87,7 +88,7 @@ Profiles in `config/`:
 
 - `SKIP_DOTENV_FILE=true` — skip loading `.env` in scripts / MCP harness
 - `GOOGLE_ADS_SKIP_AUTH_VALIDATE=true` — smoke without OAuth
-- `META_SKIP_AUTH_VALIDATE=true` — smoke without Meta live validation
+- Meta Ads startup always verifies the selected account with a live Graph API request. Use mocked transport in automated tests; there is no live-validation bypass.
 - `WHATSAPP_STUB=true` — WhatsApp tools without live Graph calls
 
 ## Classes

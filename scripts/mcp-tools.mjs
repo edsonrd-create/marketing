@@ -54,27 +54,14 @@ function buildToolPlan(pkg) {
       { name: "account_info", arguments: {} },
     ],
     "@mcp-marketing/meta-ads": () => [
+      { name: "test_connection", arguments: {} },
       { name: "list_campaigns", arguments: {} },
-      {
-        name: "create_campaign",
-        arguments: { name: "Meta Smoke", objective: "OUTCOME_TRAFFIC", daily_budget: 50 },
-      },
-      { name: "pause_campaign", arguments: { campaign_id: "2001" } },
-      { name: "resume_campaign", arguments: { campaign_id: "2001" } },
-      { name: "update_budget", arguments: { campaign_id: "2001", daily_budget: 80 } },
-      {
-        name: "create_audience",
-        arguments: { name: "Smoke Audience", subtype: "CUSTOM", approximate_count: 1000 },
-      },
-      {
-        name: "create_ad",
-        arguments: {
-          name: "Smoke Ad",
-          campaign_id: "2001",
-          creative_body: "Try Marketing Brain",
-        },
-      },
-      { name: "get_metrics", arguments: { campaign_id: "2001" } },
+      { name: "list_adsets", arguments: {} },
+      { name: "list_ads", arguments: {} },
+      { name: "get_creative", arguments: { ad_id: "4001" } },
+      { name: "list_pixels", arguments: {} },
+      { name: "get_insights", arguments: { level: "campaign", date_preset: "last_30d" } },
+      { name: "get_recommendations", arguments: { date_preset: "last_30d" } },
     ],
     "@mcp-marketing/whatsapp": () => [
       {

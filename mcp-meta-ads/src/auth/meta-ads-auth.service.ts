@@ -1,7 +1,5 @@
-import { AppError, ErrorCode, createLogger } from "@mcp-marketing/shared";
+import { AppError, ErrorCode } from "@mcp-marketing/shared";
 import type { MetaAdsEnv } from "../config/env.js";
-
-const logger = createLogger("meta-ads-auth");
 
 export class MetaAdsAuthService {
   private initialized = false;
@@ -31,15 +29,8 @@ export class MetaAdsAuthService {
       });
     }
 
-    if (this.env.META_SKIP_AUTH_VALIDATE) {
-      logger.warn("Skipping Meta Ads auth validation (META_SKIP_AUTH_VALIDATE=true)");
-      this.initialized = true;
-      return;
-    }
-
-    logger.warn(
-      "LTS stub auth: validated Bearer token presence only (no Graph API call in this build)",
-    );
+    // The server performs a live /act_{id} Graph API request after this
+    // local configuration check. There is intentionally no production bypass.
     this.initialized = true;
   }
 
