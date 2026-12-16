@@ -1,0 +1,33 @@
+[Unit]
+Description=Guto Ads Intelligence - Meta Marketing API nativa
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=guto-ads
+Group=guto-cloud-shell
+EnvironmentFile=/etc/guto-ads-intelligence/config
+LoadCredential=meta_token:/etc/guto-ads-intelligence/meta-token
+ExecStart=/usr/bin/node /opt/guto-ads-intelligence/server.mjs
+RuntimeDirectory=guto-ads-intelligence
+RuntimeDirectoryMode=0750
+StateDirectory=guto-ads-intelligence
+StateDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+Restart=on-failure
+RestartSec=5
+MemoryMax=256M
+TasksMax=32
+
+[Install]
+WantedBy=multi-user.target
+
