@@ -25,6 +25,9 @@ jobs:
         with:
           node-version: '22'
 
+      - name: Test Purchase adapter (no external calls)
+        run: node --test scripts/meta-capi/purchase.test.mjs
+
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
 
